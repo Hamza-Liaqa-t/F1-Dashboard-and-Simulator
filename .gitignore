@@ -1,0 +1,9 @@
+# Race data is never committed (PDD section 7)
+data/
+# Participant data never enters the repo (PDD section 7)
+participants/
+# Editor, OS, secrets
+.idea/
+.vscode/
+.DS_Store
+.env

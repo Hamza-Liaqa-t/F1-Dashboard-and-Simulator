@@ -1,0 +1,16 @@
+﻿@*make sessionlabel accessible*@
+@using Core;
+
+
+@page "/"
+
+@code 
+{
+    // Feeds number into sessionlabel type 
+    private SessionLabel _raceNumber = new (9662);
+}
+
+<PageTitle>Home</PageTitle>
+
+<h1>Race: @_raceNumber.Number</h1>
+

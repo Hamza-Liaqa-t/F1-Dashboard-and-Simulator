@@ -1,5 +1,4 @@
-﻿@code
-{ /* build core first and include it*/ }
+﻿@*make sessionlabel accessible*@
 @using Core;
 
 
@@ -7,15 +6,11 @@
 
 @code 
 {
-    // Stores name 
-    private string _exampleName = "Race 9662";
-    
-    // 
+    // Feeds number into sessionlabel type 
     private SessionLabel _raceNumber = new (9662);
 }
 
 <PageTitle>Home</PageTitle>
 
-<h1>Race: @_raceNumber</h1>
+<h1>Race: @_raceNumber.Number</h1>
 
-Shows example name 

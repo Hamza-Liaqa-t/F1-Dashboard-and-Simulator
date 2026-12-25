@@ -1,0 +1,21 @@
+﻿@code
+{ /* build core first and include it*/ }
+@using Core;
+
+
+@page "/"
+
+@code 
+{
+    // Stores name 
+    private string _exampleName = "Race 9662";
+    
+    // 
+    private SessionLabel _raceNumber = new (9662);
+}
+
+<PageTitle>Home</PageTitle>
+
+<h1>Race: @_raceNumber</h1>
+
+Shows example name 

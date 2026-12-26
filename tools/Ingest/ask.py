@@ -14,3 +14,14 @@ MAX_TRIES = 7
 TRY_LIMIT_SECONDS = 60
 LONGEST_WAIT_SECONDS = 300
 FIRST_WAIT_SECONDS = 3
+
+class DownloadStopped(Exception):
+    """The download cannot carry on."""
+
+
+class AskedToWait(DownloadStopped):
+    """OpenF1 asked for a longer wait than the tool allows"""
+
+    def __init__(self, url, until):
+        super().__init__(f"OpenF1 asked for a longer wait, until {until:%d %b %H:%M} UTC. Address: {url}")
+        self.until = until 

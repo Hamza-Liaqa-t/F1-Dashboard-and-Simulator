@@ -24,4 +24,17 @@ class AskedToWait(DownloadStopped):
 
     def __init__(self, url, until):
         super().__init__(f"OpenF1 asked for a longer wait, until {until:%d %b %H:%M} UTC. Address: {url}")
-        self.until = until 
+        self.until = until
+
+def ask(url):
+    """Asks OpenF1 for one address and returns the data."""
+    reply = requests.get(
+        url
+        # requests has no time limit, unless I give it one
+        , timeout=TRY_LIMIT_SECONDS
+        # only allows answers from requested address
+        , allow_redirects=False)
+    # 200 = worked. anything else saved as if its race data. 
+    if reply.status_code != 200:
+        raise DownloadStopped(f"OpenF1 answered {reply.status_code}. Address: {url}")
+    return reply.content

@@ -26,9 +26,9 @@ class AskedToWait(DownloadStopped):
         super().__init__(f"OpenF1 asked for a longer wait, until {until:%d %b %H:%M} UTC. Address: {url}")
         self.until = until
 
-def ask(url):
+def ask(url, get=requests.get):
     """Asks OpenF1 for one address and returns the data."""
-    reply = requests.get(
+    reply = get(
         url
         # requests has no time limit, unless I give it one
         , timeout=TRY_LIMIT_SECONDS
@@ -38,3 +38,9 @@ def ask(url):
     if reply.status_code != 200:
         raise DownloadStopped(f"OpenF1 answered {reply.status_code}. Address: {url}")
     return reply.content
+
+#### Holds the connection and gap not used cos ratelimited already does it might use later
+
+# class Client:
+#     def __init__(self, delay=2.1):
+#         self.http = requests.Session()

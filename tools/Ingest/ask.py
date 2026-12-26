@@ -96,6 +96,10 @@ def ask(url, limiter, get=requests.get):
             # 200 = worked. anything else saved as if its race data.
             if reply.status_code == 200:
                 return reply.content
+            # 404 = no rows e.g. no pit stops. print it so a wrong address gets noticed
+            if reply.status_code == 404:
+                print(f"No data for {url}")
+                return b"[]"
             problem = f"OpenF1 answered {reply.status_code}."
             # 429 = asked too often. 500+ = their server broke. only these worth trying again
             can_try_again = reply.status_code == 429 or reply.status_code >= 500

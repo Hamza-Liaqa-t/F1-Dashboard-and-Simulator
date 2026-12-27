@@ -5,6 +5,7 @@ import requests
 
 from ask import ask, DownloadStopped
 
+from ask import ask, AskedToWait, DownloadStopped, LONGEST_WAIT_SECONDS
 
 def test_busy_once_then_works():
     # Arrange

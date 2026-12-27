@@ -55,3 +55,23 @@ def test_gives_up_after_7_tries():
         call(48),
         call(96)
     ]
+
+
+
+
+
+def test_tries_again_when_connection_drops():
+    # Arrange
+    dropped = requests.exceptions.ConnectionError("line dropped")
+    success = Mock(status_code=200, content=b"race data")
+
+    get = Mock(side_effect=[dropped, success])
+    limiter = Mock()
+
+    # Act
+    result = ask("url", limiter, get=get)
+
+    # Assert
+    assert result == b"race data"
+    assert get.call_count == 2
+    limiter.wait.assert_called_once_with(3)

@@ -1,6 +1,8 @@
 from unittest.mock import Mock, call
+
 import pytest
 import requests
+
 from ask import ask, DownloadStopped
 
 
@@ -22,10 +24,34 @@ def test_busy_once_then_works():
 
     assert history.mock_calls == [
         call.limiter.take_turn(),
-        
+
         call.get("url", timeout=60, allow_redirects=False),
         call.limiter.wait(3),
-        
+
         call.limiter.take_turn(),
         call.get("url", timeout=60, allow_redirects=False)
+    ]
+
+
+
+def test_gives_up_after_7_tries():
+    # Arrange
+    busy = Mock(status_code=429, headers={})
+    get = Mock(return_value=busy)
+    limiter = Mock()
+
+    # Act + Assert
+    with pytest.raises(DownloadStopped):
+        ask("url", limiter, get)
+
+    # Assert
+    assert get.call_count == 7
+
+    assert limiter.wait.mock_calls == [
+        call(3),
+        call(6),
+        call(12),
+        call(24),
+        call(48),
+        call(96)
     ]

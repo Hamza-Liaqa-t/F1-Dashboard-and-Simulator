@@ -76,3 +76,29 @@ def test_tries_again_when_connection_drops():
     assert result == b"race data"
     assert get.call_count == 2
     limiter.wait.assert_called_once_with(3)
+
+
+
+
+
+
+###
+def test_stops_one_second_above_wait_limit():
+    # Arrange
+    too_long = LONGEST_WAIT_SECONDS + 1
+
+    busy = Mock(
+        status_code=429,
+        headers={"Retry-After": str(too_long)}
+    )
+
+    get = Mock(return_value=busy)
+    limiter = Mock()
+
+    # Act + Assert
+    with pytest.raises(AskedToWait):
+        ask("url", limiter, get)
+
+    # Assert
+    get.assert_called_once()
+    limiter.wait.assert_not_called()

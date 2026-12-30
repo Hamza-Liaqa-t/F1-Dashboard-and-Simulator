@@ -1,9 +1,9 @@
 ﻿namespace Core.Tests;
 
-public class UnitTest1
+public class SessionLabelTests
 {
     [Fact]
-    public void Test1()
+    public void Test_SessionLabel()
     {
         // holds a number that just says what race this is 
         SessionLabel first = new(10001);

@@ -16,6 +16,11 @@ class Job:
     keeps_end: bool = False
 
 
+
+
+
+# creates jobs per driver/data type used to fetch data only once per session in python before chrome web server load/ofloads task to python
+# downloads should excecute 
 def list_data_types(session_key):
     data_types = ["sessions", "drivers", "laps", "pit",
                   "position", "race_control", "stints", "intervals"]
@@ -23,6 +28,9 @@ def list_data_types(session_key):
     for data_type in data_types:
         jobs.append(Job(session_key, data_type))
     return jobs
+
+
+
 
 
 def list_location_jobs(session_key, driver_numbers):

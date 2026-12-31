@@ -40,7 +40,11 @@ class AskedToWait(DownloadStopped):
     """OpenF1 asked for a longer wait than the tool allows"""
 
     def __init__(self, url, until):
-        super().__init__(f"OpenF1 asked for a longer wait, until {until:%d %b %H:%M} UTC. Address: {url}")
+        super().__init__(
+            f"OpenF1 asked for a longer wait, "
+            f"until {until:%d %b %H:%M} UTC. "
+            f"Address: {url}"
+        )
         self.until = until
 
 
@@ -62,7 +66,10 @@ def seconds_to_wait(retry_after):
     # work out seconds from now until the date
     try:
         until = parsedate_to_datetime(retry_after)
-        return max(0, int((until - datetime.now(timezone.utc)).total_seconds()))
+        return max(
+            0
+            , int((until - datetime.now(timezone.utc)).total_seconds())
+        )
     # cant read it, so just use our own waits (miscellaneous for now)
     except (ValueError, TypeError):
         return 0
@@ -102,7 +109,10 @@ def ask(url, limiter, get=requests.get):
                 return b"[]"
             problem = f"OpenF1 answered {reply.status_code}."
             # 429 = asked too often. 500+ = their server broke. only these worth trying again
-            can_try_again = reply.status_code == 429 or reply.status_code >= 500
+            can_try_again = (
+                    reply.status_code == 429
+                    or reply.status_code >= 500
+            )
             if not can_try_again:
                 raise DownloadStopped(f"{problem} Address: {url}")
             asked_wait = seconds_to_wait(reply.headers.get("Retry-After"))
@@ -113,7 +123,10 @@ def ask(url, limiter, get=requests.get):
         # no point waiting after last try
         if attempt < MAX_TRIES - 1:
             # doubles each time 3, 6, 12, 24, 48, 96. never over 300
-            own_wait = min(LONGEST_WAIT_SECONDS, FIRST_WAIT_SECONDS * 2 ** attempt)
+            own_wait = min(
+                LONGEST_WAIT_SECONDS
+                , FIRST_WAIT_SECONDS * 2 ** attempt
+            )
             # uses longer one, ours or whatever openf1 asked for
             # idea from fivetran: https://github.com/fivetran/f1-demo/blob/d4dcc18a45541a52535aded07aea03b3eb0bb273/connectors/openf1/connector.py#L20-L46
             wait_seconds = max(own_wait, asked_wait)
@@ -123,7 +136,11 @@ def ask(url, limiter, get=requests.get):
                   f"seconds.")
             limiter.wait(wait_seconds)
     # outside loop, only gets here if all tries failed
-    raise DownloadStopped(f"Gave up after {MAX_TRIES} tries. {problem} Address: {url}")
+    raise DownloadStopped(
+        f"Gave up after {MAX_TRIES} tries. "
+        f"{problem} "
+        f"Address: {url}"
+    )
 
 #### Holds the connection and gap not used cos ratelimited already does it might use later
 

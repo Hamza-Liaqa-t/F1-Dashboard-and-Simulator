@@ -1,6 +1,7 @@
 ﻿namespace Core;
 
-public record class DotsBeforeAfter
+// maybe make private or sealed decide later. sealed so others cant inherit from it?
+public sealed record class DotsBeforeAfter(Dot Before, Dot After)
 {
     // small object that holds a result. 
     // the result contains the closest Dots before and after requested timeframe
@@ -12,6 +13,13 @@ public record class DotsBeforeAfter
     
     // add an angle check at some point, the path to draw the map can only be had such an angle 
     
+    // initialise
+    //var result = new DotsBeforeAfter(dotAt11, dotAt12);
+    
+    //access 
+    //result.Before
+    //result.After
+     
     
     
 }

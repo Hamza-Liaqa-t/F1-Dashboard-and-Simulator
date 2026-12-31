@@ -15,3 +15,5 @@ obj/
 .venv/
 __pycache__/
 .pytest_cache/
+#idea
+*.DotSettings.user

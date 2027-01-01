@@ -34,7 +34,10 @@ print(RAW)
 # Can replace ask with a fake function when testing without contacting OpenF1
 def download_race(session_key, root=RAW, fetch=ask):
     # Create a folder using the session number
-    folder = root / session_key
+    # session key is int, python path needs a string or other path
+    # root defaults to data\raw, but can pass in a different folder for testing.
+    # pathlib needs the session number as text to build a path like data\raw\9662.
+    folder = root / str(session_key)
     # might already exist if a previous download was interrupted
     folder.mkdir(parents=True, exist_ok=True)
 
@@ -47,19 +50,14 @@ def download_race(session_key, root=RAW, fetch=ask):
 
     # Work out where the drivers file should be
     name = jobs.file_name(driver_job)
-    driver_file = root / name
+    # The lookup should match where save() writes the file, e.g. data\raw\9662\9662_drivers.json.
+    driver_file = folder / name
 
     # Start with no driver numbers
     numbers = []
 
     # Might already have this from a previous download
-    if driver_file.is_file():
-        body = driver_file.read_bytes()
-        numbers = driver_numbers(body)
-
-
-
-        # Check if we already have the drivers file
+    # Check if we already have the drivers file
     if driver_file.is_file():
         body = driver_file.read_bytes()
         numbers = driver_numbers(body)
@@ -98,13 +96,28 @@ def download_race(session_key, root=RAW, fetch=ask):
         save(folder, name, body)
 
         print(f"Saved {name}")
-        
-        return folder
+    
+    # should align with for declaration or exits after saving first additional file
+    return folder
 
+
+# python executes top down, define before calling 
+def driver_numbers(body):
+    # The bytes can come from OpenF1 or a file we saved earlier
+    drivers = json.loads(body)
+
+    # We only need the numbers to request each car's locations
+    return \
+        [driver["driver_number"]
+         for driver in drivers]
     # Importing this file shouldn't start a download
+
+
+
 if __name__ == "__main__":
     try:
         # Abu-Dhabi 2024
+        # We hardcode the session key here. RAW supplies the root and jobs.file_name builds the filename.
         race_folder = download_race(9662)
         print(race_folder)
     except DownloadStopped or OSError as error:
@@ -114,13 +127,6 @@ if __name__ == "__main__":
 
 
 
-def driver_numbers(body):
-    # The bytes can come from OpenF1 or a file we saved earlier
-    drivers = json.loads(body)
 
-    # We only need the numbers to request each car's locations
-    return \
-        [driver["driver_number"] 
-         for driver in drivers]
     
 

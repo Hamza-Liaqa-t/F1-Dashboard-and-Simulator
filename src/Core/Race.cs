@@ -1,6 +1,4 @@
 ﻿namespace Core;
 
-public class Race
-{
-
-}
+public record Race(int SessionKey
+                   , Car[] Cars);

@@ -1,5 +1,8 @@
 @page "/"
+@using System.Globalization
 @using Core
+@* cleans up resources, prevents timer running when you leave the page else would ofetn run many timers when navigating  *@
+@implements IDisposable
 
 <PageTitle>Example race</PageTitle>
 
@@ -7,16 +10,26 @@
 <p>@lapInfo</p>
 
 @* if there aren't sufficient dots to plot the track, the clock remains null. *@
-@if (clock is not null)
+@if (_clock is not null)
 {
-    // next, include a timer for simultaneously updating all vehicles
-    // add play/pause buttons and stop refreshing once replay finished
-    // maybe add speed controls, rewind and jump to lap
+    // maybe also add some speed controls, rewind and jump to lap
 
     // check the clock once to ensure all vehicles use the same time for this frame
-    var seconds = clock.Seconds;
+    var seconds = _clock.Seconds;
 
-    <p>Replay time @seconds.ToString("0.0") seconds</p>
+    <p>Replay time @seconds.ToString("0.0", CultureInfo.InvariantCulture) seconds</p>
+
+    @* disable play while replay running or finished *@
+    <button @onclick="Play"
+            disabled="@(_refreshTimer != null || _clock.Finished)">
+        Play
+    </button>
+
+    @* nothing to pause if timer isn't running *@
+    <button @onclick="Pause"
+            disabled="@(_refreshTimer == null)">
+        Pause
+    </button>
 
     @* the viewBox determines what section of the track coordinates is shown in the SVG *@
     @* position the track centrally within the SVG and ensure it doesn't get stretched *@
@@ -32,9 +45,6 @@
         @* place the cars above the track to ensure they are visible on the line *@
         @foreach (Car currentCar in race.Cars)
         {
-            if (currentCar == null)
-                continue;
-
             // currently, in each frame, search for each car starting from the first dot.
             // planned and designed using binary search the dots are already arranged by time much faster lookups
             // maybe compare binary search with remembering last dot index
@@ -74,7 +84,10 @@ else
 
     // same clock for track, leaderboard, and lap counter
     // maybe sync telemetry and race control messages later
-    private ReplayClock? clock;
+    private ReplayClock? _clock;
+
+    // null until play pressed
+    private PeriodicTimer? _refreshTimer;
 
     // establish the track initially to prevent the clock from resetting during page redrawing
     protected override void OnInitialized()
@@ -115,7 +128,72 @@ else
         points = Track.GetPoints(dots);
 
         // last dot marks the 5-second point, with the lap concluding at the 6-second mark.
-        clock = new ReplayClock(2.5
+        _clock = new ReplayClock(2.5
                                 , car.Dots[^2].Seconds);
+    }
+
+    // clock handles race time, timer only handles refreshing the page
+    // sst single source of truth
+    
+    private async Task RefreshAsync(PeriodicTimer timer)
+    {
+        // wait for next refresh without blocking the page
+        while (await timer.WaitForNextTickAsync())
+        {
+            // old timer might still be finishing after pausing and playing 
+            if (_refreshTimer != timer)
+                return;
+
+            // stop refreshing once race is finished
+            if (_clock == null || _clock.Finished)
+            {
+                Pause();
+                return;
+            }
+            
+
+            // tell Blazor to redraw using current race time
+            await InvokeAsync(StateHasChanged);
+        } }
+    private async Task Play()
+    {
+        // no race loaded or already reached end
+        if (_clock == null || _clock.Finished)
+            return;
+
+        // prevent multiple timers if play pressed repeatedly
+        if (_refreshTimer != null)
+            return;
+
+        // roughly 30 refreshes per second
+        // maybe compare performance at 30 and 60 fps with all 20 cars after
+        _refreshTimer = new PeriodicTimer(TimeSpan.FromMilliseconds(33));
+
+        // resumes from last time if paused
+        _clock.Play();
+
+        
+        
+        
+        await RefreshAsync(_refreshTimer);
+    }
+
+    
+    
+    private void Pause()
+    {
+        // keep elapsed time so playback can resume
+        _clock?.Pause();
+
+        // stop timer and release resources
+        _refreshTimer?.Dispose();
+        _refreshTimer = null;
+    }
+
+    // leaving page shouldn't leave timer running in background
+    // currently probably not saving much but refreshes will be x20 once all cars loaded, and will need to happen more often
+    public void Dispose()
+    {
+        Pause();
     }
 }

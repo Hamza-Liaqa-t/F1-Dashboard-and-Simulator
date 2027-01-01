@@ -49,15 +49,14 @@
             // planned and designed using binary search the dots are already arranged by time much faster lookups
             // maybe compare binary search with remembering last dot index
             // also need to account for replay jumping backwards and fowards here 
+            // Maintain fractions of a second to allow the vehicle to shift positions between recordings.
             var dot = CarPosition.At(currentCar
-                                     , Math.Round(seconds));
+                                     , seconds);
 
             // skip this car if a recorded position isn't available for this time should do API check here in future 
             if (dot == null)
                 continue;
 
-            // maybe interpolate between recordings for smoother movement
-            // compare accuracy and performance before deciding
             // later add team colours, driver numbers and positions
 
             // adjust y to align with the track
@@ -133,9 +132,17 @@ else
         _viewBox = Track.GetViewBox(dots);
         _points = Track.GetPoints(dots);
 
-        // last dot marks the 5-second point, with the lap concluding at the 6-second mark.
-        _clock = new ReplayClock(2.5
-                                , car.Dots[^2].Seconds);
+        // use recordings from the beginning and end of data collection for all cars
+        var recordedVehicles = _race.Cars.Where(v => v.Dots.Length > 0).ToArray();
+
+        if (recordedVehicles.Length == 0)
+            return;
+
+        var startTime = recordedVehicles.Min(v => v.Dots[0].Seconds);
+        var endTime = recordedVehicles.Max(v => v.Dots[^1].Seconds);
+
+        _clock = new ReplayClock(startTime
+                                 , endTime);
     }
 
     // clock handles race time, timer only handles refreshing the page
@@ -154,6 +161,8 @@ else
             if (_clock == null || _clock.Finished)
             {
                 Pause();
+                // ask Blazor to render the final frame once the clock has halted
+                await InvokeAsync(StateHasChanged);
                 return;
             }
             

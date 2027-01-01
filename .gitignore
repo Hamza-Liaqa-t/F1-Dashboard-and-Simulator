@@ -17,3 +17,7 @@ __pycache__/
 .pytest_cache/
 #idea
 *.DotSettings.user
+
+# Private handoff notes
+docs/handoff.md
+F1-Replay-Handoff.md

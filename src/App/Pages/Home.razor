@@ -1,19 +1,48 @@
-﻿@*make sessionlabel accessible*@
-@using Core;
+﻿@page "/"
+@using Core
 
+<PageTitle>Example race</PageTitle>
 
-@page "/"
+@{
+    var race = ExampleRace.Create();
 
-@code 
-{
-    // Feeds number into sessionlabel type 
-    private SessionLabel _raceNumber = new (9662);
+    // car 4 can be anywhere in array
+    Car? car = null;
+
+    foreach (Car currentCar in race.Cars)
+    {
+        if (currentCar == null || currentCar.Number != 4)
+            continue;
+
+        if (car != null)
+            throw new InvalidOperationException("More than one car has number 4.");
+
+        car = currentCar;
+    }
+
+    if (car == null)
+        throw new InvalidOperationException("Car 4 wasn't found.");
+    
+    // shortened linq easier 
+    var lap = car.Laps.Single(lap => lap.Number == 1);
+    var dots = Track.GetLapDots(car: car
+                                , lap);
 }
 
-<PageTitle>Home</PageTitle>
+<h1>Example race @race.SessionKey</h1>
+<p>Car @car.Number · Lap @lap.Number · @dots.Length dots</p>
 
-<h1>Race: @_raceNumber.Number</h1>
-
-<svg width="200" height="100">
-    <circle cx="100" cy="50" r="6" fill="red" />
-</svg>
+@if (dots.Length >= 3)
+{
+    <svg width="600" height="400"
+         viewBox="@Track.GetViewBox(dots)"
+         preserveAspectRatio="xMidYMid meet">
+        <polygon points="@Track.GetPoints(dots)"
+                 fill="none" stroke="red" stroke-width="3"
+                 vector-effect="non-scaling-stroke" />
+    </svg>
+}
+else
+{
+    <p>Not enough positions to draw this lap.</p>
+}

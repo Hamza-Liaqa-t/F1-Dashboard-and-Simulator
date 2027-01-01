@@ -6,8 +6,8 @@
 
 <PageTitle>Example race</PageTitle>
 
-<h1>Example race @race.SessionKey</h1>
-<p>@lapInfo</p>
+<h1>Example race @_race.SessionKey</h1>
+<p>@_lapInfo</p>
 
 @* if there aren't sufficient dots to plot the track, the clock remains null. *@
 @if (_clock is not null)
@@ -34,16 +34,16 @@
     @* the viewBox determines what section of the track coordinates is shown in the SVG *@
     @* position the track centrally within the SVG and ensure it doesn't get stretched *@
     <svg width="600" height="400"
-         viewBox="@viewBox"
+         viewBox="@_viewBox"
          preserveAspectRatio="xMidYMid meet">
 
         @* the polygon connects the dots sequentially and then traces a direct line back to the initial dot *@
-        <polygon points="@points"
+        <polygon points="@_points"
                  fill="none" stroke="red" stroke-width="3"
                  vector-effect="non-scaling-stroke" />
 
         @* place the cars above the track to ensure they are visible on the line *@
-        @foreach (Car currentCar in race.Cars)
+        @foreach (Car currentCar in _race.Cars)
         {
             // currently, in each frame, search for each car starting from the first dot.
             // planned and designed using binary search the dots are already arranged by time much faster lookups
@@ -61,8 +61,8 @@
             // later add team colours, driver numbers and positions
 
             // adjust y to align with the track
-            <circle cx="@dot.Y"
-                    cy="@(-dot.X)"
+            <circle cx="@dot.X"
+                    cy="@(-dot.Y)"
                     r="3"
                     fill="royalblue" />
         }
@@ -76,11 +76,11 @@ else
 @code {
     // using example race until real race data processed
     // next, load all 20 cars from processed race file
-    private readonly Race race = ExampleRace.Create();
+    private readonly Race _race = ExampleRace.Create();
 
-    private string lapInfo = "";
-    private string viewBox = "";
-    private string points = "";
+    private string _lapInfo = "";
+    private string _viewBox = "";
+    private string _points = "";
 
     // same clock for track, leaderboard, and lap counter
     // maybe sync telemetry and race control messages later
@@ -95,7 +95,7 @@ else
         // car 4 can be anywhere in array
         Car? car = null;
 
-        foreach (Car currentCar in race.Cars)
+        foreach (Car currentCar in _race.Cars)
         {
             if (currentCar == null || currentCar.Number != 4)
                 continue;
@@ -115,7 +115,7 @@ else
         var dots = Track.GetLapDots(car: car
                                     , lap);
 
-        lapInfo = $"Car {car.Number} · Lap {lap.Number} · {dots.Length} dots";
+        _lapInfo = $"Car {car.Number} · Lap {lap.Number} · {dots.Length} dots";
 
         // to draw a polygon, you'll need at least 3 dots.
         if (dots.Length < 3)
@@ -128,10 +128,10 @@ else
         var lapUnits = Track.GetClosedLength(dots);
 
         if (lapUnits is double units)
-            lapInfo += FormattableString.Invariant($" · {units:F2} map units");
+            _lapInfo += FormattableString.Invariant($" · {units:F2} map units");
 
-        viewBox = Track.GetViewBox(dots);
-        points = Track.GetPoints(dots);
+        _viewBox = Track.GetViewBox(dots);
+        _points = Track.GetPoints(dots);
 
         // last dot marks the 5-second point, with the lap concluding at the 6-second mark.
         _clock = new ReplayClock(2.5

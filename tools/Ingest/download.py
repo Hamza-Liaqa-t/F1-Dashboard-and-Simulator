@@ -36,7 +36,7 @@ def download_race(session_key, root=RAW, fetch=ask):
     # Create a folder using the session number
     # session key is int, python path needs a string or other path
     # root defaults to data\raw, but can pass in a different folder for testing.
-    # pathlib needs the session number as text to build a path like data\raw\9662.
+    # trying to produce data\raw\9662
     folder = root / str(session_key)
     # might already exist if a previous download was interrupted
     folder.mkdir(parents=True, exist_ok=True)
@@ -49,8 +49,9 @@ def download_race(session_key, root=RAW, fetch=ask):
     driver_job = jobs.Job(session_key, "drivers")
 
     # Work out where the drivers file should be
+    # one file for all drivers so no driver number in name
     name = jobs.file_name(driver_job)
-    # The lookup should match where save() writes the file, e.g. data\raw\9662\9662_drivers.json.
+    # check same path next run e.g. data\raw\9662\9662_drivers.json
     driver_file = folder / name
 
     # Start with no driver numbers
@@ -68,6 +69,7 @@ def download_race(session_key, root=RAW, fetch=ask):
 
         numbers = driver_numbers(body)
         #        # Keep the full driver info as we need names and team colours later
+        # driver_file has both parts, save takes folder and name separately
         save(folder, name, body)
 
     # This list includes drivers, which we've already dealt with
@@ -117,9 +119,10 @@ def driver_numbers(body):
 if __name__ == "__main__":
     try:
         # Abu-Dhabi 2024
-        # We hardcode the session key here. RAW supplies the root and jobs.file_name builds the filename.
+        # 9662 hardcoded here, root defaults to RAW and name comes from job
         race_folder = download_race(9662)
         print(race_folder)
+
     except DownloadStopped or OSError as error:
         print(error)
         raise SystemExit(False)

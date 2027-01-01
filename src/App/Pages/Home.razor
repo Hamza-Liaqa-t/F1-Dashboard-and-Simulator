@@ -124,6 +124,12 @@ else
         // So, keep the track the same and only determine the points and viewBox once.
         // later compare track distance with official circuit length
         // use closed lap to calculate metres per coordinate unit
+        // calculate the track length upon initial page display
+        var lapUnits = Track.GetClosedLength(dots);
+
+        if (lapUnits is double units)
+            lapInfo += FormattableString.Invariant($" · {units:F2} map units");
+
         viewBox = Track.GetViewBox(dots);
         points = Track.GetPoints(dots);
 

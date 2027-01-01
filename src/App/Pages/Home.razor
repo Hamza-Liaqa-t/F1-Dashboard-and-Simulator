@@ -59,9 +59,11 @@
 
             // later add team colours, driver numbers and positions
 
-            // adjust y to align with the track
-            <circle cx="@dot.X"
-                    cy="@(-dot.Y)"
+            // use the same SVG conversion for the car and track so they align
+            var plottedPosition = Track.ToSvg(dot);
+
+            <circle cx="@plottedPosition.X"
+                    cy="@plottedPosition.Y"
                     r="3"
                     fill="royalblue" />
         }

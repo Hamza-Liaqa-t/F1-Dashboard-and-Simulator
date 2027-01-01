@@ -80,10 +80,16 @@ public static class Track
         return FormattableString.Invariant($"{left} {top} {width} {height}");
     }
 
+    public static (double X, double Y) ToSvg(Dot dot)
+    {
+        // SVG y grows down the page, so flip y only
+        return (dot.X, -dot.Y);
+    }
+
     public static string GetPoints(Dot[] dots)
     {
-        // y goes down on page so flip 
+        var svgPoints = dots.Select(ToSvg);
         return string.Join(" "
-                           , dots.Select(dot => FormattableString.Invariant($"{dot.X},{-dot.Y}")));
+                           , svgPoints.Select(point => FormattableString.Invariant($"{point.X},{point.Y}")));
     }
 }

@@ -1,48 +1,121 @@
-﻿@page "/"
+@page "/"
 @using Core
 
 <PageTitle>Example race</PageTitle>
 
-@{
-    var race = ExampleRace.Create();
-
-    // car 4 can be anywhere in array
-    Car? car = null;
-
-    foreach (Car currentCar in race.Cars)
-    {
-        if (currentCar == null || currentCar.Number != 4)
-            continue;
-
-        if (car != null)
-            throw new InvalidOperationException("More than one car has number 4.");
-
-        car = currentCar;
-    }
-
-    if (car == null)
-        throw new InvalidOperationException("Car 4 wasn't found.");
-    
-    // shortened linq easier 
-    var lap = car.Laps.Single(lap => lap.Number == 1);
-    var dots = Track.GetLapDots(car: car
-                                , lap);
-}
-
 <h1>Example race @race.SessionKey</h1>
-<p>Car @car.Number · Lap @lap.Number · @dots.Length dots</p>
+<p>@lapInfo</p>
 
-@if (dots.Length >= 3)
+@* if there aren't sufficient dots to plot the track, the clock remains null. *@
+@if (clock is not null)
 {
+    // next, include a timer for simultaneously updating all vehicles
+    // add play/pause buttons and stop refreshing once replay finished
+    // maybe add speed controls, rewind and jump to lap
+
+    // check the clock once to ensure all vehicles use the same time for this frame
+    var seconds = clock.Seconds;
+
+    <p>Replay time @seconds.ToString("0.0") seconds</p>
+
+    @* the viewBox determines what section of the track coordinates is shown in the SVG *@
+    @* position the track centrally within the SVG and ensure it doesn't get stretched *@
     <svg width="600" height="400"
-         viewBox="@Track.GetViewBox(dots)"
+         viewBox="@viewBox"
          preserveAspectRatio="xMidYMid meet">
-        <polygon points="@Track.GetPoints(dots)"
+
+        @* the polygon connects the dots sequentially and then traces a direct line back to the initial dot *@
+        <polygon points="@points"
                  fill="none" stroke="red" stroke-width="3"
                  vector-effect="non-scaling-stroke" />
+
+        @* place the cars above the track to ensure they are visible on the line *@
+        @foreach (Car currentCar in race.Cars)
+        {
+            if (currentCar == null)
+                continue;
+
+            // currently, in each frame, search for each car starting from the first dot.
+            // planned and designed using binary search the dots are already arranged by time much faster lookups
+            // maybe compare binary search with remembering last dot index
+            // also need to account for replay jumping backwards and fowards here 
+            var dot = CarPosition.At(currentCar
+                                     , Math.Round(seconds));
+
+            // skip this car if a recorded position isn't available for this time should do API check here in future 
+            if (dot == null)
+                continue;
+
+            // maybe interpolate between recordings for smoother movement
+            // compare accuracy and performance before deciding
+            // later add team colours, driver numbers and positions
+
+            // adjust y to align with the track
+            <circle cx="@dot.Y"
+                    cy="@(-dot.X)"
+                    r="3"
+                    fill="royalblue" />
+        }
     </svg>
 }
 else
 {
     <p>Not enough positions to draw this lap.</p>
+}
+
+@code {
+    // using example race until real race data processed
+    // next, load all 20 cars from processed race file
+    private readonly Race race = ExampleRace.Create();
+
+    private string lapInfo = "";
+    private string viewBox = "";
+    private string points = "";
+
+    // same clock for track, leaderboard, and lap counter
+    // maybe sync telemetry and race control messages later
+    private ReplayClock? clock;
+
+    // establish the track initially to prevent the clock from resetting during page redrawing
+    protected override void OnInitialized()
+    {
+        // car 4 can be anywhere in array
+        Car? car = null;
+
+        foreach (Car currentCar in race.Cars)
+        {
+            if (currentCar == null || currentCar.Number != 4)
+                continue;
+
+            if (car != null)
+                throw new InvalidOperationException("More than one car has number 4.");
+
+            car = currentCar;
+        }
+
+        if (car == null)
+            throw new InvalidOperationException("Car 4 wasn't found.");
+
+        // easier shortened linq
+        var lap = car.Laps.Single(lap => lap.Number == 1);
+
+        var dots = Track.GetLapDots(car: car
+                                    , lap);
+
+        lapInfo = $"Car {car.Number} · Lap {lap.Number} · {dots.Length} dots";
+
+        // to draw a polygon, you'll need at least 3 dots.
+        if (dots.Length < 3)
+            return;
+
+        // So, keep the track the same and only determine the points and viewBox once.
+        // later compare track distance with official circuit length
+        // use closed lap to calculate metres per coordinate unit
+        viewBox = Track.GetViewBox(dots);
+        points = Track.GetPoints(dots);
+
+        // last dot marks the 5-second point, with the lap concluding at the 6-second mark.
+        clock = new ReplayClock(2.5
+                                , car.Dots[^2].Seconds);
+    }
 }
